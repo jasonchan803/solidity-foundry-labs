@@ -9,7 +9,7 @@ EtherStore 是一个可以让你存入和提取ETH的合约
 1、部署 EtherStore
 2、分别从 Account1（Alice） 和 Account2（Bob） 各存入1个ETH到 EtherStore 合约
 3、在实例化的 EtherStore 合约中部署 Attack 合约
-4、调用 Attack.attack() 发送1个ETH（使用Acount3（Eve）），你会获得3个ETH回来（2个ETH从Alice和Bob账户中，加上1个你发送的ETH）
+4、调用 Attack.attack() 发送1个ETH（使用Account3（Eve）），你会获得3个ETH回来（2个ETH从Alice和Bob账户中，加上1个你发送的ETH）
 
 到底发生了什么？
 attack() 会多次调用 EtherStore.withdraw() 在EtherStore.withdraw() 完成执行之前
