@@ -2,57 +2,57 @@
 
 ## Overview
 
-整数溢出（Overflow）和下溢（Underflow）是整数运算结果超出类型可表示范围时发生的回绕行为。
+An integer overflow or underflow occurs when an arithmetic operation produces a value outside the range representable by the integer type. In older Solidity versions, this could cause the result to wrap around.
 
-本案例使用时间锁合约（TimeLock）演示旧版本 Solidity 中的整数溢出问题：用户可以增加自己的锁定时间，但在 Solidity 0.7.6 中，加法溢出不会自动 revert，攻击者可以让锁定时间回绕到较小的数值，从而绕过等待期。
+This example uses a time-lock contract (`TimeLock`) to demonstrate an integer overflow vulnerability in older Solidity versions. Users can increase their own lock time, but in Solidity 0.7.6, arithmetic overflow does not automatically revert. An attacker can make the lock time wrap around to a much smaller value and bypass the waiting period.
 
 ## Files
 
-- `Vulnerable.sol)：使用 Solidity `^0.7.6` 的 TimeLock，存在整数溢出问题。
-- `Attack.sol)：计算需要增加的秒数，使 `lockTime` 溢出回绕。
-- `Fixed.sol)：使用 Solidity `^0.8.26`，依赖默认算术溢出检查阻止回绕。
+- `Vulnerable.sol`: The vulnerable `TimeLock` contract, compiled with Solidity `^0.7.6`.
+- `Attack.sol`: Calculates the increment needed to make `lockTime` overflow and wrap around.
+- `Fixed.sol`: Uses Solidity `^0.8.26` and its default arithmetic overflow checks to prevent the wraparound.
 
 ## Vulnerability
 
-`increaseLockTime()` 对用户提供的秒数直接执行加法：
+The `increaseLockTime()` function directly adds a user-supplied value:
 
 ```solidity
 lockTime[msg.sender] += _secondsToIncrease;
 ```
 
-在 Solidity 0.7.6 中，`uint256` 运算按模 (2^{256}) 回绕。攻击合约利用这一点，把锁定时间增加到溢出后的小值（本例中为 0），使后续的时间检查不再要求等待一周。
+In Solidity 0.7.6, `uint256` arithmetic wraps modulo (2^{256}). The attack contract exploits this behavior to make the lock time wrap around to a small value (zero in this example), allowing the subsequent time check to pass without waiting for the full one-week lock period.
 
-## Attack flow
+## Attack Flow
 
-1. 部署 Solidity 0.7.6 编译的 TimeLock。
-2. 部署 Attack，并传入 TimeLock 地址。
-3. 调用 `Attack.attack()` 并发送 ETH。
-4. Attack 先调用 `deposit()`，为自身建立余额和一周锁定时间。
-5. Attack 计算使 `lockTime` 回绕的增量，并调用 `increaseLockTime()`。
-6. 再调用 `withdraw()`；锁定时间已回绕为较小值，满足时间检查后即可提款。
+1. Deploy the `TimeLock` contract compiled with Solidity 0.7.6.
+2. Deploy `Attack` and pass it the `TimeLock` address.
+3. Call `Attack.attack()` and send ETH.
+4. The attack contract first calls `deposit()`, creating a balance and a one-week lock time for itself.
+5. It calculates the increment that causes `lockTime` to wrap around, then calls `increaseLockTime()`.
+6. It calls `withdraw()`. Because the lock time has wrapped to a sufficiently small value, the time check passes and the funds can be withdrawn.
 
-攻击计算依赖 Solidity 0.7.6 的 unchecked 默认算术行为，不应将该攻击代码直接视为 Solidity 0.8.x 下可用的攻击实现。
+This attack calculation relies on the default unchecked arithmetic behavior in Solidity 0.7.6. It should not be expected to work unchanged with Solidity 0.8.x.
 
 ## Mitigation
 
-`Fixed.sol` 使用 Solidity `^0.8.26`。从 Solidity 0.8.0 起，普通整数算术默认进行溢出和下溢检查；发生溢出时交易会 revert，因此本例中的回绕攻击无法按原方式完成。
+`Fixed.sol` uses Solidity `^0.8.26`. Starting with Solidity 0.8.0, ordinary integer arithmetic is checked for overflow and underflow by default. An overflowing operation reverts, preventing this example's wraparound attack from completing as intended.
 
-仍需注意：
+Keep in mind:
 
-- `unchecked` 块会显式关闭其中的溢出和下溢检查。
-- 使用 0.8.x 并不代表所有算术和业务逻辑都自动安全；仍需检查精度损失、除法取整、边界条件和单位换算。
-- 时间锁还应审查时间比较边界、更新权限和业务规则。
+- An `unchecked` block explicitly disables overflow and underflow checks for operations inside that block.
+- Using Solidity 0.8.x does not make all arithmetic or business logic automatically safe. Precision loss, division rounding, boundary conditions, and unit conversions still need to be reviewed.
+- Time-lock logic should also be checked for timestamp comparison boundaries, access control over updates, and other business rules.
 
-## Key takeaways
+## Key Takeaways
 
-- 确认合约使用的 Solidity 编译器版本及算术语义。
-- 审查用户可控输入参与的加法、减法、乘法和类型转换。
-- 对有意使用 `unchecked` 的代码，证明其输入范围和边界条件安全。
-- 版本升级可以消除旧式整数回绕，但不能代替完整的业务逻辑审计。
+- Confirm the Solidity compiler version and the arithmetic semantics it enables.
+- Review additions, subtractions, multiplications, and type conversions that involve user-controlled input.
+- For intentional use of `unchecked`, prove that the input range and boundary conditions are safe.
+- Compiler upgrades prevent legacy integer wraparound by default, but they do not replace a complete review of business logic.
 
 ## Compiler
 
-- `Vulnerable.sol` / `Attack.sol`：Solidity `^0.7.6`
-- `Fixed.sol`：Solidity `^0.8.26`
+- `Vulnerable.sol` and `Attack.sol`: Solidity `^0.7.6`
+- `Fixed.sol`: Solidity `^0.8.26`
 
-不同 pragma 的示例应分别使用兼容的编译器版本编译。
+Because the files use different pragma versions, compile them separately with compatible compiler versions.
