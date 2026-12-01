@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import "./Vulerable.sol";
+import "./Fixed.sol";
 
 contract Attack {
     EtherGame2 etherGame;
