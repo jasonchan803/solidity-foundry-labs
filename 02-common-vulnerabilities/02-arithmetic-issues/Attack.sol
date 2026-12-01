@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.7.6;
 
-import "./Vulerable.sol";
+import "./Vulnerable.sol";
 import "./Fixed.sol";
 
 contract Attack {
