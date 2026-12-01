@@ -2,12 +2,11 @@
 pragma solidity ^0.8.26;
 
 import "./Vulnerable.sol";
-import "./Fixed.sol";
 
 contract Attack {
-    EtherGame2 etherGame;
-    constructor(EtherGame2 _etherGame) {
-        etherGame = EtherGame2(_etherGame);
+    EtherGame etherGame;
+    constructor(EtherGame _etherGame) {
+        etherGame = EtherGame(_etherGame);
     }
     function attack() public payable {
 
