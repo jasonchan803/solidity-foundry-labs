@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import "./Vulerable.sol";
+
 contract Attack {
     EtherStore public etherstore;
     uint256 public constant AMOUNT = 1 ether;
