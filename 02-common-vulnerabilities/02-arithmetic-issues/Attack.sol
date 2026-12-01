@@ -2,7 +2,6 @@
 pragma solidity ^0.7.6;
 
 import "./Vulnerable.sol";
-import "./Fixed.sol";
 
 contract Attack {
     TimeLock timeLock;
