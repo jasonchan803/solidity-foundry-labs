@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-// 合约可以通过调用 selfdestruct 使合约从区块链中删除
-// selfdestruct 会将剩余所有的ETH发送到指定的地址
-// 这个方法会导致合约容易收到攻击
-// 一个恶意的合约可以利用 selfdestruct 强制把ETH发送到任意的地址（不会检查这个合约的是否能接受，绕过所有限制直接发送）
+/*
+SELFDESTRUCT 会将当前合约的 ETH 余额转移到指定地址。
+自 Cancun 升级（EIP-6780）后，对于非同一交易中创建的合约，通常不再删除其代码和存储。
+攻击者仍然可以利用它绕过目标合约的正常收款逻辑，强制转入 ETH。
+*/
 
 /*
 这个游戏的目标是成为第7个存入1个ETH的玩家
