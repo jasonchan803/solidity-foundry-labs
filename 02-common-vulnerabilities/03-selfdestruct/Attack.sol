@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import "./Vulerable.sol";
+
 contract Attack {
     EtherGame2 etherGame;
     constructor(EtherGame2 _etherGame) {
