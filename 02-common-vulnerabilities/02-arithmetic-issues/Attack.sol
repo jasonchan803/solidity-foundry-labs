@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.7.6;
 
+import "./Vulerable.sol";
+
 contract Attack {
     TimeLock timeLock;
     constructor(address _timeLock) {
