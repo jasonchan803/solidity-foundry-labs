@@ -46,7 +46,7 @@ contract HackMe {
     }
 
     fallback() external payable {
-        address(lib).delegatecall(msg.data);
+        (bool success,) = address(lib).delegatecall(msg.data);
         require(success, "Delegatecall failed");
     }
 }
