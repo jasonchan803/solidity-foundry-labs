@@ -5,7 +5,7 @@ pragma solidity ^0.8.26;
 // 区块哈希值 和 区块时间戳 并不是可以可信的随机数来源
 
 /*
-在 Remix 中不能使用 blockhash，所以要使用 ganache-cli
+如果 Remix 当前使用的环境无法方便地模拟所需区块上下文，可以使用 Ganache 等本地链环境进行测试。
 npm i -g ganache-cli
 ganache-cli
 在 Remix 中切换环境到 Web3 provider
