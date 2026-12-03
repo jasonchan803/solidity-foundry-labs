@@ -40,6 +40,7 @@ contract HackMe2 {
     }
 
     function doSomething(uint256 _num) public {
-        lib.delegatecall(abi.encodeWithSignature("doSomething(uint256)", _num));
+        (bool success,) = lib.delegatecall(abi.encodeWithSignature("doSomething(uint256)", _num));
+        require(success, "Delegatecall failed");
     }
 }
