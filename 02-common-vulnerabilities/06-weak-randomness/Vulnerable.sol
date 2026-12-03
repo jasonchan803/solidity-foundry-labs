@@ -36,7 +36,7 @@ contract GuessTheRandomNumber {
         );
 
         if (_guess == answer && sended == false) {
-            bool sended = true;
+            sended = true;
             (bool sent,) = msg.sender.call{value: 1 ether}("");
             require(sent, "Fail to send Ether");
         }
