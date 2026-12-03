@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 // msg.sender 和 tx.origin 之间有什么不一样？
-// 如果合约A 调用合约B ，然后合约B 调用合约C，那么相对于合约C ,合约B 就是msg.sender，合约A 就是tx.oirgin
+// 如果合约A 调用合约B ，然后合约B 调用合约C，那么相对于合约C ,合约B 就是msg.sender，合约A 就是tx.origin
 
 // 漏洞
 // 一个恶意的合约可以欺骗合约的所有者去调用只有所有者可以调用的合约
