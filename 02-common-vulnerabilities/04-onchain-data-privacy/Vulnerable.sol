@@ -76,7 +76,7 @@ contract Vault {
         returns (uint256)
     {
         return
-            uint256(keccak256(abi.encodePacked(key, slot))); 
+            uint256(keccak256(abi.encode(key, slot))); 
     }
 
      function readStorageSlot(uint256 slot) public view returns (bytes32 data) {
