@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import "./Vulnerable2.sol"
+
 contract Attack2 {
     // 确保存储布局和 HackMe2 一致
     // 这会允许我们正确的去更新状态变量
