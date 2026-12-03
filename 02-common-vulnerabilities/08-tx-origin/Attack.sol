@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import "./vulnerable.sol";
+import ".Vulnerable.sol";
 
 contract Attack {
     address payable public owner;
