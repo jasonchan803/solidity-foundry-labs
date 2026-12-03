@@ -24,8 +24,8 @@ HackMe会通过delegatecall调用符合msg.data中能匹配的函数
 而msg.data中恰好有匹配Lib中的函数，就是pwn()函数
 所以这就会告诉Solidity去调用Lib函数中的pwn()函数
 pwn()这个函数会更新owner为msg.sender
-但是delegatecall会使用HackMe上下文的信息去调用Lib的pwn()函数
-因此最终HackMe的owner会被更新为HackMe合约的msg.sender，也就是Attack的地址
+delegatecall 保留的是当前调用上下文中的 msg.sender。
+在这个攻击链中，HackMe 的 fallback 是由 Attack 合约调用的，所以执行 Lib.pwn() 时，msg.sender 是 Attack 合约地址。
 */
 
 contract Lib {
@@ -47,5 +47,6 @@ contract HackMe {
 
     fallback() external payable {
         address(lib).delegatecall(msg.data);
+        require(success, "Delegatecall failed");
     }
 }
