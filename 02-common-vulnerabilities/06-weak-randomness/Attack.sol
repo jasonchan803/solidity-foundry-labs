@@ -33,5 +33,11 @@ contract Attack {
     无成本复制：攻击者可以免费复制完全相同的计算过程
 */
 
-// 预防措施
-// 不要使用 blockhash 和 block.timestamp 作为随机性来源
+*/ 
+预防措施
+    不要使用 blockhash 和 block.timestamp 作为随机性来源
+    对高价值随机数使用 Chainlink VRF 等可验证随机数方案。
+    对需要链上随机数的协议，认真设计提交-揭示（Commit-Reveal）机制。
+    不要把 block.prevrandao 当作完全不可操纵的随机数来源。
+/*
+
