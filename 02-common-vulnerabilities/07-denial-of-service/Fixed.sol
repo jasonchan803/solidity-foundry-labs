@@ -21,8 +21,8 @@ contract KingOfEther2 {
     function withdraw() public {
         require(msg.sender != king, "Current king cannot witherdraw");
 
-        uint256 amount = balance;
-        balance = 0;
+        uint256 amount = balances[msg.sender];
+        balances[msg.sender] = 0;
         (bool sent, ) = king.call{value: amount}("");
         require(sent, "Failed to send Ether");
     }
