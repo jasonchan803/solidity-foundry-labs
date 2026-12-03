@@ -23,7 +23,7 @@ contract KingOfEther2 {
 
         uint256 amount = balances[msg.sender];
         balances[msg.sender] = 0;
-        (bool sent, ) = king.call{value: amount}("");
+        (bool sent, ) = payable(msg.sender).call{value: amount}("");
         require(sent, "Failed to send Ether");
     }
 }
