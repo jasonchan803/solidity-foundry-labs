@@ -35,6 +35,6 @@ contract Wallet {
         require(tx.origin == owner, "Not owner");
 
         (bool sent, ) = _to.call{value: _amount}("");
-        require(sent, "Failed to end Ether");
+        require(sent, "Failed to send Ether");
     }
 }
