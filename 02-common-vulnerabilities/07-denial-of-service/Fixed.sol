@@ -19,7 +19,7 @@ contract KingOfEther2 {
     }
 
     function withdraw() public {
-        require(msg.sender != king, "Current king cannot witherdraw");
+        require(msg.sender != king, "Current king cannot withdraw");
 
         uint256 amount = balances[msg.sender];
         balances[msg.sender] = 0;
