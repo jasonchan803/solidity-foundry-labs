@@ -26,6 +26,7 @@ Attack() 计算出正确的答案，通过简单的复制代码计算出来的�
 
 contract GuessTheRandomNumber {
     constructor() payable {}
+    bool public sended;
 
     function guess(uint256 _guess) public {
         uint256 answer = uint256(
@@ -34,7 +35,8 @@ contract GuessTheRandomNumber {
             )
         );
 
-        if (_guess == answer) {
+        if (_guess == answer && sended == false) {
+            bool sended = true;
             (bool sent,) = msg.sender.call{value: 1 ether}("");
             require(sent, "Fail to send Ether");
         }
