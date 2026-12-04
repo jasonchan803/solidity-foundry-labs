@@ -3,9 +3,10 @@ pragma solidity ^0.8.19;
 
 // 漏洞
 // block.timestamp 可以被矿工们通过以下的限制条件进行篡改
-// 它的时间不可以早于父块的时间
-// 它的时间不可以太远于未来的时间
-// 通常可控范围在+0~+15秒之间，负秒数代表早于父块时间，不符合上面的限制条件，大于15秒会被大多数的客户端拒绝
+// 区块时间戳受到共识规则约束，它的时间不可以早于父块的时间，它的时间不可以太远于未来的时间
+// 区块生产者在协议允许的范围内可能对时间戳产生一定影响，
+// 但具体约束取决于所使用的区块链和共识机制。
+// 因此，不应该把 block.timestamp 当作安全随机数来源。
 
 /*
 轮盘赌是一个游戏，在这个游戏里面，你可以赢取合约中所有的Ether
@@ -27,7 +28,7 @@ contract Roulette {
 
     function spin() external payable {
         require(msg.value == 10 ether);    // 玩这个游戏必须发送10 ether
-        require(block.timestamp != pastBlockTime);
+        require(block.timestamp != pastBlockTime);    // 防止相同时间戳下重复参与，并不等于限制每个区块只能执行一次。
 
         pastBlockTime = block.timestamp;
 
