@@ -72,7 +72,7 @@ contract SecureFindThisHash {
     }
 
     /*
-        承诺函数用作存储哈希值，而这个哈希值是使用keccak256(address in lowercase + solution + secret)计算出来的
+        承诺函数用作存储哈希值，而这个哈希值是使用keccak256(abi.encode(address in lowercase + solution + secret))计算出来的
         用户在游戏进行过程中只能承诺一次
     */
     function commitSolution(bytes32 _solutionHash) public gameActive {
@@ -101,7 +101,7 @@ contract SecureFindThisHash {
     /*
         揭示承诺和获取奖励的函数
         用户可以揭示承诺，如果游戏还在进行中，然后他们在这个区块之前已经提交了承诺并且还没有揭示的话
-        这会生成一个由keccak256(address in lowercase + solution + secret)的哈希并且和你之前已经提交的承诺哈希做检查对比
+        这会生成一个由keccak256(abi.encode(address in lowercase + solution + secret))的哈希并且和你之前已经提交的承诺哈希做检查对比
         假设这个承诺已经在链上确认了，前置交易者并不会通过检查，因为msg.sender是不一样的
         然后真正的答案会使用keccak256(solution)检查，如果承诺的哈希匹配并且答案正确，那么胜利者就会被宣布出来
         这个游戏会结束并且奖励会被发送给胜利者。
@@ -120,7 +120,7 @@ contract SecureFindThisHash {
         require(!commit.revealed, "Already commited and revealed");
 
         bytes32 solutionHash = 
-            keccak256(abi.encodePacked(msg.sender, _solution, _secret));
+            keccak256(abi.encode(msg.sender, _solution, _secret));
         require(commit.solutionHash == solutionHash, "Hash does not match");
 
         require(
