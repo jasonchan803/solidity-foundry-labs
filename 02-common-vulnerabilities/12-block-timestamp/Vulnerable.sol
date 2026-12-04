@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+// 漏洞
+// block.timestamp 可以被矿工们通过以下的限制条件进行篡改
+// 它的时间不可以早于父块的时间
+// 它的时间不可以太远于未来的时间
+// 通常可控范围在+0~+15秒之间，负秒数代表早于父块时间，不符合上面的限制条件，大于15秒会被大多数的客户端拒绝
+
+/*
+轮盘赌是一个游戏，在这个游戏里面，你可以赢取合约中所有的Ether
+只要你能在一个特别的时间点提交交易
+一个玩家需要发送10 Ether，赢这个游戏只需要这笔交易提交的时间和15之间余数为0
+*/
+
+/*
+1、使用10 Ether 部署 Roulette
+2、Eve 运行一个强大的矿工节点，因此它可以篡改区块时间戳
+3、Eve 在未来设置一个与15余数为0的数作为区块时间戳，并且确保自己的交易在当前区块当中
+4、Eve 的区块成功被打包上链，所以Eva的交易也成功在这个时间提交，Eva赢得这个轮盘赌游戏
+*/
+
+contract Roulette {
+    uint256 public pastBlockTime;
+
+    constructor() payable {}
+
+    function spin() external payable {
+        require(msg.value == 10 ether);    // 玩这个游戏必须发送10 ether
+        require(block.timestamp != pastBlockTime);    // 每个区块只能有一笔交易
+
+        pastBlockTime = block.timestamp;
+
+        if (block.timestamp % 15 == 0){
+            (bool sent, ) = msg.sender.call{value: address(this).balance}("");
+            require(sent, "Failed to send Ether");
+        }
+    }
+}
+
+// 预防措施
+// 永远不要把 block.timestamp 用作随机性的来源和随机数生成器
+/*
+"entropy"（熵）的理解
+在计算机科学和密码学中，熵指的是：
+随机性的度量​ - 不确定性的程度
+不可预测性​ - 无法预测下一个值的能力
+信息熵​ - 数据的随机程度
+简单比喻：
+高熵：完美的骰子滚动（完全不可预测）
+低熵：有规律的序列（可预测）
+零熵：固定的数字（完全确定）
+*/
