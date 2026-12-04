@@ -22,12 +22,9 @@ import "./Vulnerable.sol";
 3、然后Bob 使用了keccak256(小写地址 + 正确答案字符 + 秘密字符)
    这个小写地址是他的钱包的小写地址，正确答案字符就是"Ethereum"，秘密字符就是像("mysecret")这样的密码
    因为这是Bob自己哈希的，哈希具有唯一和不可逆性，也只有Bob 知道里面的信息，且哈希后不可修改，所以这个哈希值可以用作承诺的提交和揭示
-   keccak256("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266Ethereummysecret") = '0xf95b1dd61edc3bd962cdea3987c6f55bcb714a02a2c3eb73bd960d6b4387fc36'
-
-4、Bob 然后调用commitSolution("0xf95b1dd61edc3bd962cdea3987c6f55bcb714a02a2c3eb73bd960d6b4387fc36")
-   他设置了15 gwei 的gas费去提交计算出来的这个哈希答案
+4、Bob 然后调用commitSolution()他设置了15 gwei 的gas费去提交计算出来的这个哈希答案
 5、Eva 在交易内存池监视是否有答案被提交
-6、Eva 看到Bob的答案后他也调用commitSolution("0xf95b1dd61edc3bd962cdea3987c6f55bcb714a02a2c3eb73bd960d6b4387fc36")
+6、Eva 看到Bob的答案后他也调用commitSolution()
    并且使用高于Bob 的gas费(100 gwei)
 7、Eva 的交易比Bob的交易更早一步被确认，但Eve 仍然没有获取到奖励
    他需要调用 revealSolution() 并且传入额外的参数(秘密字符和正确答案字符)，假设他通过监视内存池前置交易，比Bob早一步操作
