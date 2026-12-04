@@ -54,10 +54,13 @@ function withdraw(uint256 _amount) public {
         // 在Solidity 0.8.0之前是允许整数下溢，这也是为什么官方文档可以正常执行的原因
         // 但0.8.0之后，Solidity默认开启溢出检查，所以导致交易失败并回滚
 
-        // 如果想要在新版本成功执行，第一种方法如下：
-        balances[msg.sender] = available - _amount;    // ✅ 使用初始值快照
+        // 为了在 Solidity 0.8+ 中演示重入过程，使用初始余额快照，避免递归返回时发生下溢回滚。
+        // 第一种方法：
+        // 注意：这不是重入防护措施。
+        balances[msg.sender] = available - _amount;
 
-        // 第二种方法：使用unchecked免溢出检查运算
+        // 第二种方法：
+        // 这确实可以关闭 Solidity 0.8+ 的溢出检查，这是为了教学复现，不是推荐的实现方式。
         // unchecked{balances[msg.sender] -= _amount;}
 
         logger.log(msg.sender, _amount, "Withdraw");
