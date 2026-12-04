@@ -16,7 +16,7 @@ pragma solidity ^0.8.19;
 /*
 1、使用10 Ether 部署 Roulette
 2、Eve 运行一个强大的矿工节点，因此它可以篡改区块时间戳
-3、Eve 在未来设置一个与15余数为0的数作为区块时间戳，并且确保自己的交易在当前区块当中
+3、Eve 在未来设置一个与15余数为0的数作为区块时间戳，具有区块生产或排序影响力的参与者可能影响区块时间戳和交易包含，但不能简单保证任意指定时间戳一定被接受
 4、Eve 的区块成功被打包上链，所以Eva的交易也成功在这个时间提交，Eva赢得这个轮盘赌游戏
 */
 
@@ -27,7 +27,7 @@ contract Roulette {
 
     function spin() external payable {
         require(msg.value == 10 ether);    // 玩这个游戏必须发送10 ether
-        require(block.timestamp != pastBlockTime);    // 每个区块只能有一笔交易
+        require(block.timestamp != pastBlockTime);
 
         pastBlockTime = block.timestamp;
 
