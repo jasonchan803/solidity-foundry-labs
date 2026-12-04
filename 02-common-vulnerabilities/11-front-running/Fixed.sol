@@ -26,12 +26,12 @@ import "./Vulnerable.sol";
 5、Eva 在交易内存池监视是否有答案被提交
 6、Eva 看到Bob的答案后他也调用commitSolution()
    并且使用高于Bob 的gas费(100 gwei)
-7、Eva 的交易比Bob的交易更早一步被确认，但Eve 仍然没有获取到奖励
+7、Eva 的交易比Bob的交易更早一步被确认，但Eve仍然没有获取到奖励
    他需要调用 revealSolution() 并且传入额外的参数(秘密字符和正确答案字符)，假设他通过监视内存池前置交易，比Bob早一步操作
 8、然后Bob 设置了15 gwei调用 revealSolution("mysecret", "Ethereum") 来揭示答案  
 9、假设Eva 继续通过内存池发现Bob 的揭示答案，他同样也调用 revealSolution("mysecret", "Ethereum") 来揭示答案，并且使用高于Bob 的gas费(100 gwei)
 10、假设这次Eva 的交易还是比Bob的交易早一步被确认，但Eva 会被回滚 "哈希不匹配" 的错误，因为 revealSolution() 这个函数会使用
-    keccak256(msg.sender + solution + secret) == commitedHash 来检查是否匹配，但由于msg.sender地址不匹配，所以Eva 的交易会失败且不能获取奖励
+    keccak256(abi.encode(msg.sender + solution + secret)) == commitedHash 来检查是否匹配，但由于msg.sender地址不匹配，所以Eva 的交易会失败且不能获取奖励
 11、但是Bob 的 revealSolution("mysecret", "Ethereum")会通过哈希检查，并且获得10 Ether的奖励
 */
 
@@ -39,7 +39,8 @@ contract SecureFindThisHash {
     // 使用结构体来存储承诺的细节
     struct Commit {
         bytes32 solutionHash;
-        uint256 commitTime;
+        uint256 commitBlock;
+        bool committed;
         bool revealed;
     }
 
@@ -74,9 +75,10 @@ contract SecureFindThisHash {
     */
     function commitSolution(bytes32 _solutionHash) public gameActive {
         Commit storage commit =commits[msg.sender];
-        require(commit.commitTime == 0, "Already commited");
+        require(!commit.committed, "Already committed");
         commit.solutionHash = _solutionHash;
-        commit.commitTime = block.timestamp;
+        commit.commitBlock = block.number;
+        commit.committed = true;
         commit.revealed = false;
     }
 
@@ -91,8 +93,8 @@ contract SecureFindThisHash {
         returns (bytes32, uint256, bool)
     {
         Commit storage commit = commits[msg.sender];
-        require(commit.commitTime != 0, "Not yet commited");
-        return (commit.solutionHash, commit.commitTime, commit.revealed);
+        require(commit.committed, "Not yet commited");
+        return (commit.solutionHash, commit.commitBlock, commit.revealed);
     }
 
     /*
@@ -109,13 +111,10 @@ contract SecureFindThisHash {
         gameActive
     {
         Commit storage commit = commits[msg.sender];
-        require(commit.commitTime != 0, "Not committed yet");
-        require(
-            commit.commitTime < block.timestamp,
-            "Cannot reveal in the same time"
-        );
+        require(commit.commitBlock != 0, "Not committed yet");
+        require(block.number > commit.commitBlock, "Cannot reveal yet");
         require(!commit.revealed, "Already commited and revealed");
-
+        commit.revealed = true;
         bytes32 solutionHash = 
             keccak256(abi.encode(msg.sender, _solution, _secret));
         require(commit.solutionHash == solutionHash, "Hash does not match");
@@ -123,7 +122,7 @@ contract SecureFindThisHash {
         require(
             keccak256(abi.encodePacked(_solution)) == hash, "Incorrect answer"
         );
-
+        
         winner = msg.sender;
         ended = true;
 
