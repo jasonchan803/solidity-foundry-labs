@@ -18,20 +18,20 @@ import "./Vulnerable.sol";
     现在让我们来看下如何通过承诺-揭示方案来防止前置交易攻击的发生
 
 1、Alice 使用10Ether 部署SecuredFindThisHash 合约
-2、BOb 发现这个正确的字符("Ethereum")的哈希就是目标哈希
-3、然后Bob 使用了keccak256(小写地址 + 正确答案字符 + 秘密字符)
+2、Bob 发现这个正确的字符("Ethereum")的哈希就是目标哈希
+3、然后Bob 使用了 keccak256(abi.encode(msg.sender, solution, secret))
    这个小写地址是他的钱包的小写地址，正确答案字符就是"Ethereum"，秘密字符就是像("mysecret")这样的密码
    因为这是Bob自己哈希的，哈希具有唯一和不可逆性，也只有Bob 知道里面的信息，且哈希后不可修改，所以这个哈希值可以用作承诺的提交和揭示
-4、Bob 然后调用commitSolution()他设置了15 gwei 的gas费去提交计算出来的这个哈希答案
+4、Bob 然后调用 commitSolution() 他设置了15 gwei 的gas费去提交计算出来的这个哈希答案
 5、Eva 在交易内存池监视是否有答案被提交
-6、Eva 看到Bob的答案后他也调用commitSolution()
+6、Eva 看到Bob的答案后他也调用 commitSolution()
    并且使用高于Bob 的gas费(100 gwei)
 7、Eva 的交易比Bob的交易更早一步被确认，但Eve仍然没有获取到奖励
    他需要调用 revealSolution() 并且传入额外的参数(秘密字符和正确答案字符)，假设他通过监视内存池前置交易，比Bob早一步操作
 8、然后Bob 设置了15 gwei调用 revealSolution("mysecret", "Ethereum") 来揭示答案  
 9、假设Eva 继续通过内存池发现Bob 的揭示答案，他同样也调用 revealSolution("mysecret", "Ethereum") 来揭示答案，并且使用高于Bob 的gas费(100 gwei)
 10、假设这次Eva 的交易还是比Bob的交易早一步被确认，但Eva 会被回滚 "哈希不匹配" 的错误，因为 revealSolution() 这个函数会使用
-    keccak256(abi.encode(msg.sender + solution + secret)) == commitedHash 来检查是否匹配，但由于msg.sender地址不匹配，所以Eva 的交易会失败且不能获取奖励
+    keccak256(abi.encode(msg.sender + solution + secret)) == committedHash 来检查是否匹配，但由于msg.sender地址不匹配，所以Eva 的交易会失败且不能获取奖励
 11、但是Bob 的 revealSolution("mysecret", "Ethereum")会通过哈希检查，并且获得10 Ether的奖励
 */
 
@@ -70,7 +70,7 @@ contract SecureFindThisHash {
     }
 
     /*
-        承诺函数用作存储哈希值，而这个哈希值是使用keccak256(abi.encode(address in lowercase + solution + secret))计算出来的
+        承诺函数用作存储哈希值，而这个哈希值是使用 keccak256(abi.encode(msg.sender, solution, secret)) 计算出来的
         用户在游戏进行过程中只能承诺一次
     */
     function commitSolution(bytes32 _solutionHash) public gameActive {
@@ -83,7 +83,7 @@ contract SecureFindThisHash {
     }
 
     /*
-        获取承诺细节的函数，这会返回一个元组包括(solutionHash, commitTime, reavalStatus);
+        获取承诺细节的函数，这会返回一个元组包括(solutionHash, commitTime, revealStatus);
         用户可以获取自己的信息，如果游戏还在进行中并且他们已经提交了承诺的哈希值
     */
     function getMySolution()
@@ -93,14 +93,14 @@ contract SecureFindThisHash {
         returns (bytes32, uint256, bool)
     {
         Commit storage commit = commits[msg.sender];
-        require(commit.committed, "Not yet commited");
+        require(commit.committed, "Not yet committed");
         return (commit.solutionHash, commit.commitBlock, commit.revealed);
     }
 
     /*
         揭示承诺和获取奖励的函数
         用户可以揭示承诺，如果游戏还在进行中，然后他们在这个区块之前已经提交了承诺并且还没有揭示的话
-        这会生成一个由keccak256(abi.encode(address in lowercase + solution + secret))的哈希并且和你之前已经提交的承诺哈希做检查对比
+        这会生成一个由 keccak256(abi.encode(msg.sender, solution, secret)) 的哈希并且和你之前已经提交的承诺哈希做检查对比
         假设这个承诺已经在链上确认了，前置交易者并不会通过检查，因为msg.sender是不一样的
         然后真正的答案会使用keccak256(solution)检查，如果承诺的哈希匹配并且答案正确，那么胜利者就会被宣布出来
         这个游戏会结束并且奖励会被发送给胜利者。
@@ -111,10 +111,9 @@ contract SecureFindThisHash {
         gameActive
     {
         Commit storage commit = commits[msg.sender];
-        require(commit.commitBlock != 0, "Not committed yet");
+        require(commit.committed, "Not committed yet");
         require(block.number > commit.commitBlock, "Cannot reveal yet");
-        require(!commit.revealed, "Already commited and revealed");
-        commit.revealed = true;
+        require(!commit.revealed, "Already committed and revealed");
         bytes32 solutionHash = 
             keccak256(abi.encode(msg.sender, _solution, _secret));
         require(commit.solutionHash == solutionHash, "Hash does not match");
@@ -122,7 +121,7 @@ contract SecureFindThisHash {
         require(
             keccak256(abi.encodePacked(_solution)) == hash, "Incorrect answer"
         );
-        
+        commit.revealed = true;
         winner = msg.sender;
         ended = true;
 
