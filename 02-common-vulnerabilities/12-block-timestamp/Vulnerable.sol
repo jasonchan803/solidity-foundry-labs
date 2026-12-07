@@ -41,6 +41,8 @@ contract Roulette {
 
 // 预防措施
 // 永远不要把 block.timestamp 用作随机性的来源和随机数生成器
+// block.timestamp 是可预测的链上数据，即使受到共识规则约束，也不适合作为安全随机数来源。
+
 /*
 "entropy"（熵）的理解
 在计算机科学和密码学中，熵指的是：
