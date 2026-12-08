@@ -63,6 +63,7 @@ contract DAO {
 
         proposal.executed = true;
 
+        // DAO 使用 delegatecall 执行目标代码，因此目标代码可以修改 DAO 自己的存储。
         (bool ok, ) = proposal.target.delegatecall(abi.encodeWithSignature("executeProposal()"));
         require(ok, "delegatecall failed");
     }
