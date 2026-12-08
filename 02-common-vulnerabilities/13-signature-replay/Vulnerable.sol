@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
+import "./ECDSA.sol";
+
 /* 链下消息签名和部署一个需要签名才可以执行其函数的合约，是一个非常有点方法
 这个方法可以有用于：
 1、减少链上链上的交易数量
