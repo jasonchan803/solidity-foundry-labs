@@ -157,7 +157,8 @@ contract ERC20Bank {
     }
 
     function deposit(uint256 _amount) external {
-        token.transferFrom(msg.sender, address(this), _amount);
+        (bool success, ) = token.transferFrom(msg.sender, address(this), _amount);
+        require(success, "Failed to transferFrom");
         balanceOf[msg.sender] += _amount;
     }
 
@@ -177,6 +178,7 @@ contract ERC20Bank {
 
     function withdraw(uint256 _amount) external {
         balanceOf[msg.sender] -= _amount;
-        token.transfer(msg.sender, _amount);
+        (bool success, ) = token.transfer(msg.sender, _amount);
+        require(success, "Failed to transfer");
     }
 }
