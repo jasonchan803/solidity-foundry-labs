@@ -1,170 +1,82 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.26;
+
+// 根据 63/64 Gas规则，外部调用的函数最多只能从被调用的合约获取到63/64的剩余gas
 
 // 漏洞
-// 金库份额会被ERC20的代币的捐赠导致通货膨胀
-// 攻击者可以利用这种行为去盗取其他用户的存款
+// 合约在计算Gas返还的时候必须把没有花的1/64的gas算上
+// 这是一个简单的Gas返还的合约例子
+
+contract B {
+    event Log(uint256 gas);
+
+    mapping(address => bool) public authorized;
+
+    constructor() {
+        authorized[msg.sender] = true;
+    }
+
+    receive() external payable {}
+
+    function setAuth(address addr, bool auth) external {
+        require(authorized[msg.sender], "not authorized");
+        authorized[addr] = auth;
+    }
+
+    // Send 9000000000000000000 gas to drain ETH
+    function g(address receiver, uint256 gasStart) external {
+        require(authorized[msg.sender], "not authorized");
+
+        uint256 gasNow = gasleft();
+        uint256 gasUsed = gasStart - gasNow;
+        // Fix
+        //uint256 gasUsed = gasStart - (gasNow / 63) - gasNow;
+        (bool ok,) = receiver.call{value: gasUsed}("");
+        require(ok, "send failed");
+
+        emit Log(gasUsed);
+    }
+}
 
 /*
-例子：
-用户0抢先在用户1之前存款
-    1、用户0存入1个（ERC20代币），用户0获得1份额，当前金库总额为1，份额为1
-    2、用户0捐赠100个（ERC20代币） * 1e18（增加精度），这会使得金库通货膨胀到每一个份额，
-    因为捐赠不会增加份额，但会增加总额，所以当前金库总额为101，份额仍然为1
-    3、用户1存入100个（ERC20代币） * 1e18（增加精度），由于当前1个份额价值101，所以用户1可以获得
-    100/101=0.99份额，因为Solidity中没有小数，并且默认向下取整，相当于用户1获得0份额，当前金库总额为
-    201，但份额仍然为1
-    4、用户0取出1份额，由于当前1个份额价值201，所以用户0可以获得201个（ERC20代币） * 1e18（增加精度），
-    但是用户1没有获得任何利益，用户0获得了用户1的所有存款
+# 63 / 64 gas rule
+External calls receive max 63 / 64 of gas left in current contract
+1 / 64 gas is kept in the current contract
+
+g0 = call to gasleft() somewhere in A
+g1 = call to gasleft() somewhere in B
+g* = Actual gas left immediately before call to B
+
+  g*    63/64 g*
+A |---->| B
+|         |
+g0        g1
+
+# Gas used
+dg = gas used between g0 and g1
+   = g0 - g* + 63/64 g* - g1
+   = g0 - g1 - 1/64 g* >= 0
+
+# Problem
+- Refund of g0 - g1 over pays by 1/64 g*
+- g* can be large by sending large amount of gas
+
+# Fix
+g1 <= 63/64 g* <= g0
+g1/63 <= 1/64 g* <= g0/63
+g0 - g1 - g1/63 >= g0 - g1 - 1/64 g* >= g0 - g1 - 1/63 g0 = 62/63 g0 - g1
+                                     >= 0
+
+Refund g0 - g1 - g1/63
 */
 
-
-//IERC20.sol​ (标准 ERC20 接口):
-interface IERC20 {
-    function totalSupply() external view returns (uint256);
-    function balanceOf(address account) external view returns (uint256);
-    function transfer(address recipient, uint256 amount) external returns (bool);
-    function allowance(address owner, address spender) external view returns (uint256);
-    function approve(address spender, uint256 amount) external returns (bool);
-    function transferFrom(address sender, address recipient, uint256 amount) external returns (bool);
-    
-    event Transfer(address indexed from, address indexed to, uint256 value);
-    event Approval(address indexed owner, address indexed spender, uint256 value);
-}
-
-//Token.sol​ (简单的 ERC20 代币):
-contract Token is IERC20 {
-    string public constant name = "Test Token";
-    string public constant symbol = "TEST";
-    uint8 public constant decimals = 18;
-    
-    uint256 private _totalSupply;
-    mapping(address => uint256) private _balances;
-    mapping(address => mapping(address => uint256)) private _allowances;
-    
-    constructor() {
-        _totalSupply = 0;
-    }
-    
-    function totalSupply() external view override returns (uint256) {
-        return _totalSupply;
-    }
-    
-    function balanceOf(address account) external view override returns (uint256) {
-        return _balances[account];
-    }
-    
-    function transfer(address recipient, uint256 amount) external override returns (bool) {
-        require(_balances[msg.sender] >= amount, "Insufficient balance");
-        _balances[msg.sender] -= amount;
-        _balances[recipient] += amount;
-        emit Transfer(msg.sender, recipient, amount);
-        return true;
-    }
-    
-    function allowance(address owner, address spender) external view override returns (uint256) {
-        return _allowances[owner][spender];
-    }
-    
-    function approve(address spender, uint256 amount) external override returns (bool) {
-        _allowances[msg.sender][spender] = amount;
-        emit Approval(msg.sender, spender, amount);
-        return true;
-    }
-    
-    function transferFrom(address sender, address recipient, uint256 amount) external override returns (bool) {
-        require(_balances[sender] >= amount, "Insufficient balance");
-        require(_allowances[sender][msg.sender] >= amount, "Insufficient allowance");
-        
-        _balances[sender] -= amount;
-        _balances[recipient] += amount;
-        _allowances[sender][msg.sender] -= amount;
-        
-        emit Transfer(sender, recipient, amount);
-        return true;
-    }
-    
-    // 用于测试的铸币函数
-    function mint(address to, uint256 amount) external {
-        _balances[to] += amount;
-        _totalSupply += amount;
-        emit Transfer(address(0), to, amount);
-    }
-}
-
-//Vault.sol​ (存在漏洞的 Vault 合约):
-contract Vault {
-    IERC20 public token;
-    uint256 public totalSupply;
-    mapping(address => uint256) public balanceOf;
-
-    constructor(address _token) {
-        token = IERC20(_token);
-    }
-    
-    // 返回合约的总资产
-    function totalAssets() public view returns (uint256) {
-            return token.balanceOf(address(this));
-    }
-    
-    // 存款函数 - 存在漏洞的版本
-    function deposit(uint256 amount) external returns (uint256 shares) {
-        // 错误的份额计算：shares = amount * totalSupply / balance
-        // 当 balance 为 0 时，会除以 0 的错误，这里我们简化处理
-        if (totalSupply == 0) {
-            shares = amount;
-        } else {
-            // 问题在这里：使用当前代币余额计算份额
-            uint256 balance = token.balanceOf(address(this));
-            shares = (amount * totalSupply) / balance;
-        }
-        
-        // 转账代币
-        require(token.transferFrom(msg.sender, address(this), amount), "transfer failed");
-        
-        // 铸造份额
-        balanceOf[msg.sender] += shares;
-        totalSupply += shares;
-    }
-    
-    // 提款函数
-    function withdraw(uint256 shares) external returns (uint256 amount) {
-        // 计算可提取的代币数量
-        uint256 balance = token.balanceOf(address(this));
-        amount = (shares * balance) / totalSupply;
-        
-        // 检查金额是否大于 0
-        require(amount > 0, "amount = 0");
-        
-        // 销毁份额
-        balanceOf[msg.sender] -= shares;
-        totalSupply -= shares;
-        
-        // 转账代币
-        require(token.transfer(msg.sender, amount), "transfer failed");
-    }
-    
-    // 查看可赎回金额
-    function previewRedeem(uint256 shares) external view returns (uint256) {
-        uint256 balance = token.balanceOf(address(this));
-        return (shares * balance) / totalSupply;
-    }
-}
-
-/*
-预防措施：
-    1、设置最小份额 -> 预防抢先交易
-    2、内部余额记账 -> 预防通过捐赠使得份额通货膨胀
-    3、死份额保护 -> 合约是第一个存款者
-    4、小数偏移保护（OpenZeppelin ERC4626）
-
-总结：
-    其实我看了这4个方法，只有内部余额记账是可以杜绝捐赠使得价格抬高的，而设置最小份额和死份额需要结合一起用才最好，
-单独使用效果并不好，如果只设置最小份额，那么一开始还是可以通过很少的金额获取少的份额在通过捐赠抬高份额，
-如果结合上死份额，那么相当于一开始就稀释了你投入的份额，你再通过捐赠抬高价格就要付出更高的成本才行，
-不然你的捐赠毫无意义，不过也还是可以抬高的，但是因为设置了最小份额，相当于你也必须提高你存款的金额才可以获得相对多一点的份额，
-不然你连存都存不进去，这两个方法是通过稀释份额来减弱攻击效果，但是如果存入的金额都大额的话，攻击还是有效果的，
-最后一个则是通过扩大精度和舍入问题处理所有的边界，这可以保护合约避免溢出或出现异常，但是不能保护合约不受攻击，
-所以我认为这里保护攻击最好的还是方法2，其他方法都属于锦上添花，没有方法2，攻击者还是可以通过捐赠提高份额
-
+/* 结论
+实际上官方给的这个返还公式 g0 - g1 - g1/63 仍然存在多退的可能，实际应退Gas为 g0 - g1 - 1/64 g*
+因为 g1/63 <= 1/64 g*，所以 g0 - g1 - g1/63 >= g0 - g1 - 1/64 g* ，所以如果直接按 g0 - g1 - g1/63
+公式去退，仍然多退1/64 g* - g1/63，从最保守的角度，完全不会多退的公式应该是 g0 - g1 - 1/64 g0
+因为1/64 g* <= 1/64 g0，所以g0 - g1 - 1/64 g* >= g0 - g1 - 1/64 g0，这才是不会完全多退的公式
+其次影响攻击者收益的有两个因素，一个就是g1，g1越小，甚至等于0，攻击者获得返还的gas最多，但还有另一个因素
+影响这个收益，就是gas价格，你攻击时的gas价格和返还是的gas价格，如果是相差不大，那么g1越小，利润越大，如果
+攻击时的gas价格 > 返还是的gas价格，当大于一定的程度，攻击者不但不会赚，还会亏，
+攻击时的gas价格 < 返还是的gas价格，这种情况攻击者就是爆赚，怎么都不会亏，而且这个差价越大，攻击者赚越多
 */
