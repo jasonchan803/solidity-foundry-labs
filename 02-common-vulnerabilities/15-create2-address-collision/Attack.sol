@@ -6,6 +6,7 @@ import "./Vulnerable.sol";
 contract Attack {
     event Log(string message);
 
+    // 恰好与 DAO 的第一个状态变量 owner 使用相同的存储槽，所以执行 delegatecall 后可以覆盖 DAO 的 owner。
     address public owner;
 
     function executeProposal() external {
