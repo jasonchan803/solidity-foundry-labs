@@ -1,27 +1,32 @@
-/*预防措施
-方法1：结合tx.origin检查
-// 更可靠的合约检测
-function isContract(address addr) internal view returns (bool) {
-    // 方法1: 检查代码长度 (Solidity >= 0.8.0)
-    if (addr.code.length > 0) {
-        return true;
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+// 预防措施
+// 不应该依赖 extcodesize 或 addr.code.length 判断调用者是否为合约
+// 因为合约在构造阶段的代码长度为 0，仍然可以绕过检查
+//
+// 更好的方法是使用权限控制，明确哪些地址有权执行敏感操作
+
+contract TargetFixed {
+    address public owner;
+    bool public pwned;
+
+    constructor() {
+        owner = msg.sender;
     }
-    
-    // 方法2: 结合tx.origin检查
-    // 如果tx.origin != msg.sender，说明中间经过了合约
-    return tx.origin != addr;
-}
-方法2：使用状态变量标记
-contract SafeContract {
-    mapping(address => bool) private _hasInitialized;
-    
-    function protectedFunction() external {
-        // 检查是否已经初始化
-        require(!_hasInitialized[msg.sender], "Already initialized");
-        _hasInitialized[msg.sender] = true;
-        
-        // 你的逻辑
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not authorized");
+        _;
+    }
+
+    function protected() external onlyOwner {
+        pwned = true;
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "Invalid address");
+        owner = newOwner;
     }
 }
- 方法3：使用OpenZeppelin的Address库
-*/
