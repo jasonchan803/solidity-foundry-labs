@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+import "./Vulnerable.sol";
+
 contract Attack {
     event Log(string message);
 
@@ -42,7 +47,7 @@ contract Deployer {
     }
 }
 
-/* 在Cancun-Deneb 升级（2023年）之后，发布了EIP-4758: 废除SELFDESTRUCT
+/* 在Cancun-Deneb 升级（2023年）之后，引入了 EIP-6780，它改变了 SELFDESTRUCT 的行为。
     contract SelfDestructChange {
         // 旧行为：完全销毁合约
         function oldSelfDestruct() external {
@@ -62,5 +67,7 @@ contract Deployer {
             selfdestruct(payable(msg.sender));
         }
     }
-总结：所以上述的漏洞已经无法在主网实现，只能通过分叉到历史区块进行测试
+
+所以，你这个案例中 Deployer 和 Proposal 是分开交易部署的，之后再调用 selfdestruct()，在 Cancun 之后的以太坊主网上就不能按照旧行为删除合约。
+这意味着你的历史攻击流程不能直接在 Cancun 之后的主网上复现。
 */
