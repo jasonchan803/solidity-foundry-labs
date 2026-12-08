@@ -171,8 +171,10 @@ contract ERC20Bank {
         bytes32 r,
         bytes32 s
     ) external {
+        // WETH 的 fallback 不会验证签名，也不会修改 allowance。这里的调用只是没有 revert，后面的 transferFrom() 仍然依赖原有授权。
         token.permit(owner, address(this), amount, deadline, v, r, s);
-        token.transferFrom(owner, address(this), amount);
+        (bool success, ) = token.transferFrom(owner, address(this), amount);
+        require(success, "Failed to transferFrom");
         balanceOf[recipient] += amount;
     }
 
